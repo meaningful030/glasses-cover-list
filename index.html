@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>戴眼鏡女角 封面清單</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f7;--card:#fff;--fg:#1d1b22;--muted:#6a6673;--line:#dfdce4;--ring:#d81f3c;--ring-fg:#fff;--warn-bg:#fdf0cf;--warn-fg:#6b4a00}
+@media (prefers-color-scheme:dark){:root{--bg:#131217;--card:#1d1b23;--fg:#f0eef4;--muted:#a5a0b0;--line:#34313d;--ring:#ff5a70;--ring-fg:#1a0508;--warn-bg:#3a2d0c;--warn-fg:#f7dc9a}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:15px/1.55 system-ui,"Noto Sans TC","Microsoft JhengHei","Noto Sans JP",sans-serif;background:var(--bg);color:var(--fg)}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:22px;line-height:1.3;margin:0 0 14px}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 12px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tabs button{text-align:left;line-height:1.35}
+.tabs button small{display:block;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.tabs button[aria-pressed=true] small{color:inherit;opacity:.75}
+.info{color:var(--muted);margin:0 0 12px;max-width:70ch}
+.info a{color:inherit}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.gate{background:var(--warn-bg);color:var(--warn-fg);border-radius:10px;padding:12px 14px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.gate p{margin:0}
+.gate button{background:var(--warn-fg);color:var(--warn-bg);border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,calc(50% - 6px)),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.cover{position:relative;display:block;width:100%;padding:0;border:0;border-radius:0;background:var(--line);overflow:hidden}
+.cover img,.cover svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cover ellipse{fill:var(--ring);fill-opacity:.1;stroke:var(--ring);vector-effect:non-scaling-stroke;stroke-width:3}
+.cover .msg{position:absolute;inset:0;display:grid;place-items:center;padding:12px;color:var(--muted);font-size:13px;text-align:center}
+.card.marked .cover img,.card.marked .cover svg{opacity:.3}
+.card.marked .stamp{display:block}
+.stamp{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ring);color:var(--ring-fg);font-weight:700;padding:4px 14px;border-radius:6px;white-space:nowrap}
+.meta{padding:9px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:1}
+.title{color:inherit;font-weight:600;font-size:14px;line-height:1.4;text-decoration:none;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.title:hover{text-decoration:underline}
+.nums{margin-top:auto;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.sus{background:var(--warn-bg);color:var(--warn-fg);border-radius:5px;padding:2px 7px;font-size:12.5px;line-height:1.45}
+.empty{color:var(--muted);padding:32px 0}
+footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;max-width:75ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>戴眼鏡女角 封面清單</h1>
+  <nav class="tabs" id="tabs" aria-label="選擇清單"></nav>
+  <p class="info" id="info"></p>
+  <div class="gate" id="gate" hidden>
+    <p>這份清單是成人向作品，封面預設不顯示。</p>
+    <button id="reveal">我已滿 18 歲，顯示封面</button>
+  </div>
+  <div class="controls">
+    <select id="sort" aria-label="排序"><option value="conf">信心高的在前</option><option value="rank">人氣高的在前</option></select>
+    <select id="filter" aria-label="篩選"><option value="all">全部</option><option value="clean">不含可疑</option><option value="suspect">只看可疑</option><option value="marked">只看標為誤判</option></select>
+    <button id="export">匯出誤判標記</button>
+    <span id="count" role="status"></span>
+  </div>
+  <main class="grid" id="grid"></main>
+  <p class="empty" id="empty" hidden>沒有符合條件的作品。</p>
+  <footer>
+    <p>點封面可以標成誤判，再點一次取消。標記只存在這個瀏覽器裡。</p>
+    <p>封面由各書店網站直接載入，本站不存放圖片；作品與封面的權利屬於原作者和出版社。圈選由程式自動判斷，可能有錯。更新日期：<span id="updated"></span></p>
+  </footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const SVG = 'http://www.w3.org/2000/svg';
+const cache = {};
+let lists = [], cur = null, marks = new Set(), showAdult = store.get('glasses:adult', false);
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+
+function card(it, hidden) {
+  const c = el('article', 'card'), b = el('button', 'cover'), [w, h] = it.size;
+  b.style.aspectRatio = `${w} / ${h}`;
+  b.setAttribute('aria-label', `標成誤判：${it.title}`);
+  if (hidden) b.append(el('span', 'msg', '封面未顯示'));
+  else {
+    const img = el('img');
+    img.loading = 'lazy'; img.alt = ''; img.src = it.cover;
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    for (const [cx, cy, rx, ry] of it.rings) {
+      const r = document.createElementNS(SVG, 'ellipse');
+      Object.entries({cx, cy, rx, ry}).forEach(([k, v]) => r.setAttribute(k, v));
+      svg.append(r);
+    }
+    img.onerror = () => { img.remove(); svg.remove(); b.prepend(el('span', 'msg', '封面載入不了，請點書名到作品頁看')); };
+    b.append(img, svg);
+  }
+  b.append(el('span', 'stamp', '誤判'));
+  const sync = () => { const on = marks.has(it.id); c.classList.toggle('marked', on); b.setAttribute('aria-pressed', on); };
+  b.onclick = () => {
+    marks.has(it.id) ? marks.delete(it.id) : marks.add(it.id);
+    store.set('glasses:marks:' + cur.key, [...marks]); sync(); count();
+  };
+  sync();
+  const m = el('div', 'meta'), a = el('a', 'title', it.title);
+  a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.lang = 'ja';
+  m.append(a);
+  if (it.suspect) m.append(el('span', 'sus', it.suspect));
+  const n = el('div', 'nums');
+  n.append(el('span', '', `人氣 ${it.rank.toLocaleString()}`), el('span', '', `信心 ${it.conf.toFixed(2)}`));
+  m.append(n); c.append(b, m);
+  return c;
+}
+
+let shown = 0;
+function count() {
+  $('count').textContent = `${shown} 本` + (marks.size ? `，標為誤判 ${marks.size} 本` : '');
+}
+
+function render() {
+  const f = $('filter').value, s = $('sort').value, hidden = cur.adult && !showAdult;
+  const items = cache[cur.key].items
+    .filter(i => f === 'all' || (f === 'clean' ? !i.suspect : f === 'suspect' ? i.suspect : marks.has(i.id)))
+    .sort((a, b) => s === 'rank' ? a.rank - b.rank : (!!a.suspect - !!b.suspect) || b.conf - a.conf);
+  $('gate').hidden = !hidden;
+  $('grid').replaceChildren(...items.map(i => card(i, hidden)));
+  $('empty').hidden = items.length > 0;
+  shown = items.length; count();
+}
+
+async function open(key) {
+  cur = lists.find(l => l.key === key) || lists[0];
+  [...$('tabs').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.key === cur.key));
+  const a = el('a', '', '原始清單');
+  a.href = cur.source; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  $('info').replaceChildren(`檢查了 ${cur.processed.toLocaleString()} 本，找到 ${cur.hits} 本，其中 ${cur.suspects} 本可疑，需要再確認。`, a);
+  const want = cur.key;
+  try {
+    cache[want] ??= await (await fetch(`data/${want}.json?v=${cur.version}`)).json();
+  } catch {
+    $('grid').replaceChildren(); $('empty').hidden = false; $('empty').textContent = '清單載入失敗，請重新整理。';
+    return;
+  }
+  if (cur.key !== want) return;  // another tab was opened meanwhile
+  const ids = new Set(cache[want].items.map(i => i.id));
+  marks = new Set(store.get('glasses:marks:' + want, []).filter(i => ids.has(i)));
+  history.replaceState(null, '', '#' + want);
+  render();
+}
+
+$('sort').onchange = $('filter').onchange = render;
+$('reveal').onclick = () => { showAdult = true; store.set('glasses:adult', true); render(); };
+$('export').onclick = () => {
+  const d = cache[cur.key];
+  const out = {source: cur.key, exported_at: new Date().toISOString(),
+    rejected: [...d.already_rejected, ...marks], kept: d.items.map(i => i.id).filter(i => !marks.has(i))};
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type: 'application/json'}));
+  a.download = `review_decisions_${cur.key}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+
+(async () => {
+  const idx = await (await fetch('data/lists.json', {cache: 'no-cache'})).json();
+  lists = idx.lists; $('updated').textContent = idx.updated;
+  $('tabs').replaceChildren(...lists.map(l => {
+    const b = el('button', '', l.title); b.dataset.key = l.key;
+    b.append(el('small', '', `${l.site}，${l.hits} 本`));
+    b.onclick = () => open(l.key);
+    return b;
+  }));
+  open(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
