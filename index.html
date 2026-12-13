@@ -141,7 +141,8 @@ async function open(key) {
   [...$('tabs').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.key === cur.key));
   const a = el('a', '', '原始清單');
   a.href = cur.source; a.target = '_blank'; a.rel = 'noopener noreferrer';
-  $('info').replaceChildren(`檢查了 ${cur.processed.toLocaleString()} 本，找到 ${cur.hits} 本，其中 ${cur.suspects} 本可疑，需要再確認。`, a);
+  const part = cur.processed < cur.total;
+  $('info').replaceChildren(`${part ? `還在進行中，目前檢查了 ${cur.processed.toLocaleString()}／${cur.total.toLocaleString()} 本` : `檢查了 ${cur.processed.toLocaleString()} 本`}，找到 ${cur.hits} 本，其中 ${cur.suspects} 本可疑，需要再確認。`, a);
   const want = cur.key;
   try {
     cache[want] ??= await (await fetch(`data/${want}.json?v=${cur.version}`)).json();
@@ -172,7 +173,7 @@ $('export').onclick = () => {
   lists = idx.lists; $('updated').textContent = idx.updated;
   $('tabs').replaceChildren(...lists.map(l => {
     const b = el('button', '', l.title); b.dataset.key = l.key;
-    b.append(el('small', '', `${l.site}，${l.hits} 本`));
+    b.append(el('small', '', `${l.site}，${l.hits} 本${l.processed < l.total ? '（進行中）' : ''}`));
     b.onclick = () => open(l.key);
     return b;
   }));
