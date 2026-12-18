@@ -42,6 +42,9 @@ button{cursor:pointer}
 .title:hover{text-decoration:underline}
 .nums{margin-top:auto;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
 .sus{background:var(--warn-bg);color:var(--warn-fg);border-radius:5px;padding:2px 7px;font-size:12.5px;line-height:1.45}
+.mine{background:#dbeafe;color:#1e3a8a;border-radius:5px;padding:2px 7px;font-size:12.5px;font-weight:600;line-height:1.45}
+.mine.paid{background:#dcfce7;color:#14532d}
+@media (prefers-color-scheme:dark){.mine{background:#172554;color:#bfdbfe}.mine.paid{background:#052e16;color:#bbf7d0}}
 .empty{color:var(--muted);padding:32px 0}
 footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;max-width:75ch}
 </style>
@@ -57,7 +60,7 @@ footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:v
   </div>
   <div class="controls">
     <select id="sort" aria-label="排序"><option value="conf">信心高的在前</option><option value="rank">人氣高的在前</option></select>
-    <select id="filter" aria-label="篩選"><option value="all">全部</option><option value="clean">不含可疑</option><option value="suspect">只看可疑</option><option value="marked">只看標為誤判</option></select>
+    <select id="filter" aria-label="篩選"><option value="all">全部</option><option value="clean">不含可疑</option><option value="suspect">只看可疑</option><option value="marked">只看標為誤判</option><option value="mine">看過或買過</option><option value="paid">已購買</option><option value="unseen">沒看過</option></select>
     <button id="export">匯出誤判標記</button>
     <span id="count" role="status"></span>
   </div>
@@ -113,6 +116,10 @@ function card(it, hidden) {
   const m = el('div', 'meta'), a = el('a', 'title', it.title);
   a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.lang = 'ja';
   m.append(a);
+  if (it.shelf) {
+    const sh = it.shelf;
+    m.append(el('span', 'mine' + (sh.paid ? ' paid' : ''), (sh.paid ? '✓ 已購買' : '✓ 看過') + (sh.last ? ` · 讀到第 ${sh.last} ${sh.unit}` : '')));
+  }
   if (it.suspect) m.append(el('span', 'sus', it.suspect));
   const n = el('div', 'nums');
   n.append(el('span', '', `人氣 ${it.rank.toLocaleString()}`), el('span', '', `信心 ${it.conf.toFixed(2)}`));
@@ -128,7 +135,9 @@ function count() {
 function render() {
   const f = $('filter').value, s = $('sort').value, hidden = cur.adult && !showAdult;
   const items = cache[cur.key].items
-    .filter(i => f === 'all' || (f === 'clean' ? !i.suspect : f === 'suspect' ? i.suspect : marks.has(i.id)))
+    .filter(i => f === 'all' || (f === 'clean' ? !i.suspect : f === 'suspect' ? i.suspect
+      : f === 'mine' ? !!i.shelf : f === 'paid' ? !!(i.shelf && i.shelf.paid) : f === 'unseen' ? !i.shelf
+      : marks.has(i.id)))
     .sort((a, b) => s === 'rank' ? a.rank - b.rank : (!!a.suspect - !!b.suspect) || b.conf - a.conf);
   $('gate').hidden = !hidden;
   $('grid').replaceChildren(...items.map(i => card(i, hidden)));
@@ -142,7 +151,8 @@ async function open(key) {
   const a = el('a', '', '原始清單');
   a.href = cur.source; a.target = '_blank'; a.rel = 'noopener noreferrer';
   const part = cur.processed < cur.total;
-  $('info').replaceChildren(`${part ? `還在進行中，目前檢查了 ${cur.processed.toLocaleString()}／${cur.total.toLocaleString()} 本` : `檢查了 ${cur.processed.toLocaleString()} 本`}，找到 ${cur.hits} 本，其中 ${cur.suspects} 本可疑，需要再確認。`, a);
+  const mine = cur.read ? `我看過 ${cur.read} 本（其中買過 ${cur.bought} 本）。` : '';
+  $('info').replaceChildren(`${part ? `還在進行中，目前檢查了 ${cur.processed.toLocaleString()}／${cur.total.toLocaleString()} 本` : `檢查了 ${cur.processed.toLocaleString()} 本`}，找到 ${cur.hits} 本，其中 ${cur.suspects} 本可疑，需要再確認。${mine}`, a);
   const want = cur.key;
   try {
     cache[want] ??= await (await fetch(`data/${want}.json?v=${cur.version}`)).json();
@@ -151,6 +161,8 @@ async function open(key) {
     return;
   }
   if (cur.key !== want) return;  // another tab was opened meanwhile
+  for (const o of $('filter').options) if (['mine', 'paid', 'unseen'].includes(o.value)) o.hidden = !cur.read;
+  if (!cur.read && ['mine', 'paid', 'unseen'].includes($('filter').value)) $('filter').value = 'all';
   const ids = new Set(cache[want].items.map(i => i.id));
   marks = new Set(store.get('glasses:marks:' + want, []).filter(i => ids.has(i)));
   history.replaceState(null, '', '#' + want);
