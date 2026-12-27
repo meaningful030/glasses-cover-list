@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <title>戴眼鏡女角 封面清單</title>
 <style>
-:root{color-scheme:light dark;--bg:#f6f5f7;--card:#fff;--fg:#1d1b22;--muted:#6a6673;--line:#dfdce4;--ring:#d81f3c;--ring-fg:#fff;--warn-bg:#fdf0cf;--warn-fg:#6b4a00}
-@media (prefers-color-scheme:dark){:root{--bg:#131217;--card:#1d1b23;--fg:#f0eef4;--muted:#a5a0b0;--line:#34313d;--ring:#ff5a70;--ring-fg:#1a0508;--warn-bg:#3a2d0c;--warn-fg:#f7dc9a}}
+:root{color-scheme:light dark;--bg:#f6f5f7;--card:#fff;--fg:#1d1b22;--muted:#6a6673;--line:#dfdce4;--ring:#d81f3c;--ring-fg:#fff;--warn-bg:#fdf0cf;--warn-fg:#6b4a00;--new:#6d28d9;--new-fg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#131217;--card:#1d1b23;--fg:#f0eef4;--muted:#a5a0b0;--line:#34313d;--ring:#ff5a70;--ring-fg:#1a0508;--warn-bg:#3a2d0c;--warn-fg:#f7dc9a;--new:#c4b5fd;--new-fg:#1e1038}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;font:15px/1.55 system-ui,"Noto Sans TC","Microsoft JhengHei","Noto Sans JP",sans-serif;background:var(--bg);color:var(--fg)}
@@ -45,6 +45,11 @@ button{cursor:pointer}
 .mine{background:#dbeafe;color:#1e3a8a;border-radius:5px;padding:2px 7px;font-size:12.5px;font-weight:600;line-height:1.45}
 .mine.paid{background:#dcfce7;color:#14532d}
 @media (prefers-color-scheme:dark){.mine{background:#172554;color:#bfdbfe}.mine.paid{background:#052e16;color:#bbf7d0}}
+.new{background:var(--new);color:var(--new-fg);border-radius:5px;padding:1px 7px;font-size:12.5px;font-weight:700;line-height:1.45}
+.added{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted);font-size:12.5px}
+.batch{grid-column:1/-1;font-size:16px;line-height:1.4;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.batch:first-child{margin-top:0;padding-top:0;border-top:0}
+.batch small{color:var(--muted);font-size:14px;font-weight:400}
 .empty{color:var(--muted);padding:32px 0}
 footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;max-width:75ch}
 </style>
@@ -59,8 +64,8 @@ footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:v
     <button id="reveal">我已滿 18 歲，顯示封面</button>
   </div>
   <div class="controls">
-    <select id="sort" aria-label="排序"><option value="conf">信心高的在前</option><option value="rank">人氣高的在前</option></select>
-    <select id="filter" aria-label="篩選"><option value="all">全部</option><option value="clean">不含可疑</option><option value="suspect">只看可疑</option><option value="marked">只看標為誤判</option><option value="mine">看過或買過</option><option value="paid">已購買</option><option value="unseen">沒看過</option></select>
+    <select id="sort" aria-label="排序"><option value="conf">信心高的在前</option><option value="rank">人氣高的在前</option><option value="old">照上傳順序：舊到新</option><option value="new">照上傳順序：新到舊</option></select>
+    <select id="filter" aria-label="篩選"><option value="all">全部</option><option value="new">只看新加的</option><option value="clean">不含可疑</option><option value="suspect">只看可疑</option><option value="marked">只看標為誤判</option><option value="mine">看過或買過</option><option value="paid">已購買</option><option value="unseen">沒看過</option></select>
     <button id="export">匯出誤判標記</button>
     <span id="count" role="status"></span>
   </div>
@@ -68,6 +73,7 @@ footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:v
   <p class="empty" id="empty" hidden>沒有符合條件的作品。</p>
   <footer>
     <p>點封面可以標成誤判，再點一次取消。標記只存在這個瀏覽器裡。</p>
+    <p>標「新」的是最近一次上傳到 GitHub 時才加進來的作品，下次再加新作品時會換成那一批。</p>
     <p>封面由各書店網站直接載入，本站不存放圖片；作品與封面的權利屬於原作者和出版社。圈選由程式自動判斷，可能有錯。更新日期：<span id="updated"></span></p>
   </footer>
 </div>
@@ -79,7 +85,7 @@ const store = {
 };
 const SVG = 'http://www.w3.org/2000/svg';
 const cache = {};
-let lists = [], cur = null, marks = new Set(), showAdult = store.get('glasses:adult', false);
+let lists = [], latest = '', cur = null, marks = new Set(), showAdult = store.get('glasses:adult', false);
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -87,6 +93,15 @@ const el = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
+
+const day = t => t.slice(5, 10).split('-').map(Number).join('/');  // "2026-12-27 20:24" -> "12/27"
+
+function batchHead(at, n) {
+  const h = el('h2', 'batch');
+  if (at === latest) h.append(el('span', 'new', '新'));
+  h.append(el('span', '', `${at.slice(0, 10).replaceAll('-', '/')} ${at.slice(11)} 上傳`), el('small', '', `${n} 本`));
+  return h;
+}
 
 function card(it, hidden) {
   const c = el('article', 'card'), b = el('button', 'cover'), [w, h] = it.size;
@@ -116,6 +131,10 @@ function card(it, hidden) {
   const m = el('div', 'meta'), a = el('a', 'title', it.title);
   a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.lang = 'ja';
   m.append(a);
+  const ad = el('span', 'added');
+  if (it.added === latest) ad.append(el('span', 'new', '新'));
+  ad.append(el('span', '', `${day(it.added)} 上傳`));
+  m.append(ad);
   if (it.shelf) {
     const sh = it.shelf;
     m.append(el('span', 'mine' + (sh.paid ? ' paid' : ''), (sh.paid ? '✓ 已購買' : '✓ 看過') + (sh.last ? ` · 讀到第 ${sh.last} ${sh.unit}` : '')));
@@ -135,12 +154,20 @@ function count() {
 function render() {
   const f = $('filter').value, s = $('sort').value, hidden = cur.adult && !showAdult;
   const items = cache[cur.key].items
-    .filter(i => f === 'all' || (f === 'clean' ? !i.suspect : f === 'suspect' ? i.suspect
+    .filter(i => f === 'all' || (f === 'new' ? i.added === latest : f === 'clean' ? !i.suspect : f === 'suspect' ? i.suspect
       : f === 'mine' ? !!i.shelf : f === 'paid' ? !!(i.shelf && i.shelf.paid) : f === 'unseen' ? !i.shelf
       : marks.has(i.id)))
-    .sort((a, b) => s === 'rank' ? a.rank - b.rank : (!!a.suspect - !!b.suspect) || b.conf - a.conf);
+    .sort((a, b) => s === 'rank' ? a.rank - b.rank
+      : s === 'old' || s === 'new' ? (s === 'old' ? 1 : -1) * a.added.localeCompare(b.added) || a.rank - b.rank
+      : (!!a.suspect - !!b.suspect) || b.conf - a.conf);
   $('gate').hidden = !hidden;
-  $('grid').replaceChildren(...items.map(i => card(i, hidden)));
+  const out = [], byTime = s === 'old' || s === 'new', sizes = {};
+  for (const i of items) sizes[i.added] = (sizes[i.added] || 0) + 1;
+  items.forEach((i, n) => {
+    if (byTime && (!n || items[n - 1].added !== i.added)) out.push(batchHead(i.added, sizes[i.added]));
+    out.push(card(i, hidden));
+  });
+  $('grid').replaceChildren(...out);
   $('empty').hidden = items.length > 0;
   shown = items.length; count();
 }
@@ -151,8 +178,9 @@ async function open(key) {
   const a = el('a', '', '原始清單');
   a.href = cur.source; a.target = '_blank'; a.rel = 'noopener noreferrer';
   const part = cur.processed < cur.total;
+  const fresh = cur.new ? `最近一次上傳（${day(latest)}）新加了 ${cur.new} 本。` : '';
   const mine = cur.read ? `我看過 ${cur.read} 本（其中買過 ${cur.bought} 本）。` : '';
-  $('info').replaceChildren(`${part ? `還在進行中，目前檢查了 ${cur.processed.toLocaleString()}／${cur.total.toLocaleString()} 本` : `檢查了 ${cur.processed.toLocaleString()} 本`}，找到 ${cur.hits} 本，其中 ${cur.suspects} 本可疑，需要再確認。${mine}`, a);
+  $('info').replaceChildren(`${part ? `還在進行中，目前檢查了 ${cur.processed.toLocaleString()}／${cur.total.toLocaleString()} 本` : `檢查了 ${cur.processed.toLocaleString()} 本`}，找到 ${cur.hits} 本，其中 ${cur.suspects} 本可疑，需要再確認。${fresh}${mine}`, a);
   const want = cur.key;
   try {
     cache[want] ??= await (await fetch(`data/${want}.json?v=${cur.version}`)).json();
@@ -163,6 +191,8 @@ async function open(key) {
   if (cur.key !== want) return;  // another tab was opened meanwhile
   for (const o of $('filter').options) if (['mine', 'paid', 'unseen'].includes(o.value)) o.hidden = !cur.read;
   if (!cur.read && ['mine', 'paid', 'unseen'].includes($('filter').value)) $('filter').value = 'all';
+  for (const o of $('filter').options) if (o.value === 'new') o.hidden = !cur.new;
+  if (!cur.new && $('filter').value === 'new') $('filter').value = 'all';
   const ids = new Set(cache[want].items.map(i => i.id));
   marks = new Set(store.get('glasses:marks:' + want, []).filter(i => ids.has(i)));
   history.replaceState(null, '', '#' + want);
@@ -182,10 +212,10 @@ $('export').onclick = () => {
 
 (async () => {
   const idx = await (await fetch('data/lists.json', {cache: 'no-cache'})).json();
-  lists = idx.lists; $('updated').textContent = idx.updated;
+  lists = idx.lists; latest = idx.latest; $('updated').textContent = idx.updated;
   $('tabs').replaceChildren(...lists.map(l => {
     const b = el('button', '', l.title); b.dataset.key = l.key;
-    b.append(el('small', '', `${l.site}，${l.hits} 本${l.processed < l.total ? '（進行中）' : ''}`));
+    b.append(el('small', '', `${l.site}，${l.hits} 本${l.processed < l.total ? '（進行中）' : ''}${l.new ? `，新 ${l.new} 本` : ''}`));
     b.onclick = () => open(l.key);
     return b;
   }));
