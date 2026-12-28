@@ -45,6 +45,9 @@ button{cursor:pointer}
 .mine{background:#dbeafe;color:#1e3a8a;border-radius:5px;padding:2px 7px;font-size:12.5px;font-weight:600;line-height:1.45}
 .mine.paid{background:#dcfce7;color:#14532d}
 @media (prefers-color-scheme:dark){.mine{background:#172554;color:#bfdbfe}.mine.paid{background:#052e16;color:#bbf7d0}}
+.before{background:#ede9fe;color:#4c1d95;border-radius:5px;padding:2px 7px;font-size:12.5px;font-weight:600;line-height:1.45}
+.before a{color:inherit;font-weight:400}
+@media (prefers-color-scheme:dark){.before{background:#2e1065;color:#ddd6fe}}
 .new{background:var(--new);color:var(--new-fg);border-radius:5px;padding:1px 7px;font-size:12.5px;font-weight:700;line-height:1.45}
 .added{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted);font-size:12.5px}
 .batch{grid-column:1/-1;font-size:16px;line-height:1.4;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
@@ -65,7 +68,7 @@ footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:v
   </div>
   <div class="controls">
     <select id="sort" aria-label="排序"><option value="conf">信心高的在前</option><option value="rank">人氣高的在前</option><option value="old">照上傳順序：舊到新</option><option value="new">照上傳順序：新到舊</option></select>
-    <select id="filter" aria-label="篩選"><option value="all">全部</option><option value="new">只看新加的</option><option value="clean">不含可疑</option><option value="suspect">只看可疑</option><option value="marked">只看標為誤判</option><option value="mine">看過或買過</option><option value="paid">已購買</option><option value="unseen">沒看過</option></select>
+    <select id="filter" aria-label="篩選"><option value="all">全部</option><option value="new">只看新加的</option><option value="fresh" hidden></option><option value="before" hidden></option><option value="clean">不含可疑</option><option value="suspect">只看可疑</option><option value="marked">只看標為誤判</option><option value="mine">看過或買過</option><option value="paid">已購買</option><option value="unseen">沒看過</option></select>
     <button id="export">匯出誤判標記</button>
     <span id="count" role="status"></span>
   </div>
@@ -94,6 +97,7 @@ const el = (tag, cls, text) => {
   return e;
 };
 
+const isNew = i => i.added === latest && !i.before;  // "before": another list had found the work earlier
 const day = t => t.slice(5, 10).split('-').map(Number).join('/');  // "2026-12-27 20:24" -> "12/27"
 
 function batchHead(at, n) {
@@ -132,9 +136,14 @@ function card(it, hidden) {
   a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.lang = 'ja';
   m.append(a);
   const ad = el('span', 'added');
-  if (it.added === latest) ad.append(el('span', 'new', '新'));
+  if (isNew(it)) ad.append(el('span', 'new', '新'));
   ad.append(el('span', '', `${day(it.added)} 上傳`));
   m.append(ad);
+  if (it.before) {
+    const bf = el('span', 'before', `✓ ${it.before.name} 已發現過 · `), bl = el('a', '', '看那邊');
+    bl.href = it.before.url; bl.target = '_blank'; bl.rel = 'noopener noreferrer';
+    bf.append(bl); m.append(bf);
+  }
   if (it.shelf) {
     const sh = it.shelf;
     m.append(el('span', 'mine' + (sh.paid ? ' paid' : ''), (sh.paid ? '✓ 已購買' : '✓ 看過') + (sh.last ? ` · 讀到第 ${sh.last} ${sh.unit}` : '')));
@@ -154,12 +163,12 @@ function count() {
 function render() {
   const f = $('filter').value, s = $('sort').value, hidden = cur.adult && !showAdult;
   const items = cache[cur.key].items
-    .filter(i => f === 'all' || (f === 'new' ? i.added === latest : f === 'clean' ? !i.suspect : f === 'suspect' ? i.suspect
+    .filter(i => f === 'all' || (f === 'new' ? isNew(i) : f === 'before' ? !!i.before : f === 'fresh' ? !i.before : f === 'clean' ? !i.suspect : f === 'suspect' ? i.suspect
       : f === 'mine' ? !!i.shelf : f === 'paid' ? !!(i.shelf && i.shelf.paid) : f === 'unseen' ? !i.shelf
       : marks.has(i.id)))
     .sort((a, b) => s === 'rank' ? a.rank - b.rank
       : s === 'old' || s === 'new' ? (s === 'old' ? 1 : -1) * a.added.localeCompare(b.added) || a.rank - b.rank
-      : (!!a.suspect - !!b.suspect) || b.conf - a.conf);
+      : (!!a.before - !!b.before) || (!!a.suspect - !!b.suspect) || b.conf - a.conf);
   $('gate').hidden = !hidden;
   const out = [], byTime = s === 'old' || s === 'new', sizes = {};
   for (const i of items) sizes[i.added] = (sizes[i.added] || 0) + 1;
@@ -179,8 +188,9 @@ async function open(key) {
   a.href = cur.source; a.target = '_blank'; a.rel = 'noopener noreferrer';
   const part = cur.processed < cur.total;
   const fresh = cur.new ? `最近一次上傳（${day(latest)}）新加了 ${cur.new} 本。` : '';
+  const before = cur.before ? `另外有 ${cur.before} 本在 ${cur.beforeName} 已經發現過，有標記，排在後面。` : '';
   const mine = cur.read ? `我看過 ${cur.read} 本（其中買過 ${cur.bought} 本）。` : '';
-  $('info').replaceChildren(`${part ? `還在進行中，目前檢查了 ${cur.processed.toLocaleString()}／${cur.total.toLocaleString()} 本` : `檢查了 ${cur.processed.toLocaleString()} 本`}，找到 ${cur.hits} 本，其中 ${cur.suspects} 本可疑，需要再確認。${fresh}${mine}`, a);
+  $('info').replaceChildren(`${part ? `還在進行中，目前檢查了 ${cur.processed.toLocaleString()}／${cur.total.toLocaleString()} 本` : `檢查了 ${cur.processed.toLocaleString()} 本`}，找到 ${cur.hits} 本，其中 ${cur.suspects} 本可疑，需要再確認。${fresh}${before}${mine}`, a);
   const want = cur.key;
   try {
     cache[want] ??= await (await fetch(`data/${want}.json?v=${cur.version}`)).json();
@@ -191,6 +201,10 @@ async function open(key) {
   if (cur.key !== want) return;  // another tab was opened meanwhile
   for (const o of $('filter').options) if (['mine', 'paid', 'unseen'].includes(o.value)) o.hidden = !cur.read;
   if (!cur.read && ['mine', 'paid', 'unseen'].includes($('filter').value)) $('filter').value = 'all';
+  for (const o of $('filter').options) if (['fresh', 'before'].includes(o.value)) {
+    o.hidden = !cur.before; o.textContent = `${cur.beforeName || ''} ${o.value === 'before' ? '已發現過' : '沒有的'}`;
+  }
+  if (!cur.before && ['fresh', 'before'].includes($('filter').value)) $('filter').value = 'all';
   for (const o of $('filter').options) if (o.value === 'new') o.hidden = !cur.new;
   if (!cur.new && $('filter').value === 'new') $('filter').value = 'all';
   const ids = new Set(cache[want].items.map(i => i.id));
